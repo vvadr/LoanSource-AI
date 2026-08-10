@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project Task — Fine-Tune Your Own Loan Terms Assistant</title>
+<style>
+  *{box-sizing:border-box}
+  body{font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1c1633;line-height:1.55;margin:0;background:#f5f3fb}
+  .wrap{max-width:900px;margin:0 auto;padding:26px 20px 70px}
+  header{background:linear-gradient(135deg,#4c2a86,#7c3aed);color:#fff;border-radius:16px;padding:24px 26px;margin-bottom:20px}
+  header h1{margin:0 0 6px;font-size:25px}header p{margin:0;opacity:.93;font-size:14px}
+  .badge{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:20px;padding:3px 11px;font-size:12px;margin:8px 5px 0 0}
+  h2{font-size:19px;color:#5b21b6;border-bottom:2px solid #e3d9f7;padding-bottom:6px;margin:30px 0 12px}
+  p{margin:8px 0}
+  .goal{background:#f0eafc;border-left:4px solid #7c3aed;border-radius:8px;padding:14px 18px;font-size:15px}
+  .card{background:#fff;border:1px solid #e6ddf6;border-radius:12px;padding:14px 18px;margin:12px 0}
+  ol,ul{margin:8px 0;padding-left:22px}li{margin:6px 0}
+  .step{font-weight:700;color:#5b21b6}
+  table{border-collapse:collapse;width:100%;margin:12px 0;font-size:13.5px;background:#fff}
+  th,td{border:1px solid #e0d7f2;padding:8px 10px;text-align:left}
+  th{background:#efeafb;color:#5b21b6}
+  td.pts{text-align:center;font-weight:700;white-space:nowrap}
+  .pill{display:inline-block;background:#efeafb;border:1px solid #ddd0f4;border-radius:6px;padding:1px 7px;font-size:12px;font-family:Consolas,monospace}
+  .warn{background:#fff4e5;border-left:4px solid #e08600;border-radius:8px;padding:12px 16px;margin:12px 0}
+  .rule{color:#5a5170}
+  code{background:#1a1230;color:#e6def7;border-radius:8px;padding:12px 14px;display:block;overflow-x:auto;font-family:Consolas,monospace;font-size:12.5px;white-space:pre}
+</style></head><body><div class="wrap">
+
+<header>
+  <h1>Project Task — Fine-Tune Your Own Loan Terms Assistant</h1>
+  <p>Train a small AI model to answer loan questions in the right way — then put it online.</p>
+  <span class="badge">Individual project</span>
+  <span class="badge">Free tools only · no credit card</span>
+  <span class="badge">Weak laptop is fine (train in the cloud)</span>
+  <span class="badge">~ half a day</span>
+</header>
+
+<div class="goal"><b>Your goal:</b> take a small open-source model and <b>fine-tune</b> it so that it behaves like a
+loan/credit Terms &amp; Conditions assistant. It should answer questions about the loan documents, <b>cite</b> the
+document, <b>refuse</b> anything off-topic, and say <span class="pill">"Not stated in the terms."</span> when the
+answer isn't in the documents.</div>
+
+<h2>What you are given</h2>
+<ul>
+  <li><span class="pill">data/</span> — 5 real, public bank loan/credit PDF documents (this is your source material).</li>
+  <li><span class="pill">train.jsonl</span> and <span class="pill">eval.jsonl</span> — a grounded starter dataset and held-out evaluation set.</li>
+  <li><span class="pill">sample_format.jsonl</span> — 3 example rows showing the <b>exact format</b> used by the dataset.</li>
+</ul>
+
+<h2>What you must build</h2>
+<ol>
+  <li><span class="step">Review and improve the starter training dataset from the PDFs.</span> Every question → answer
+      pair must come from a real clause in the documents and include a citation. Add only manually verified examples,
+      and include:
+      <ul>
+        <li>a few <b>off-topic</b> questions → the model should learn to <b>refuse</b>;</li>
+        <li>a few questions the documents don't answer → the model should say <b>"Not stated in the terms."</b></li>
+      </ul>
+      <b>Do NOT invent facts</b> — every answer must trace to the real documents.</li>
+  <li><span class="step">Fine-tune a small open-source model with QLoRA</span> on <b>Google Colab (free T4 GPU)</b>.
+      A weak laptop is fine — training runs in the cloud; you only open a browser.</li>
+  <li><span class="step">Show BEFORE vs AFTER.</span> Ask the untrained model AND your fine-tuned model the same
+      held-out questions, and compare.</li>
+  <li><span class="step">Deploy a live demo</span> — a public chat link (e.g., Gradio <span class="pill">share=True</span>).</li>
+</ol>
+
+<h2>The format your dataset must follow</h2>
+<p>Each line of your training file is one example (see <span class="pill">sample_format.jsonl</span>):</p>
+<code>{"messages": [
+  {"role": "system", "content": "You are a loan/credit terms assistant..."},
+  {"role": "user", "content": "How do I repay my loan early?"},
+  {"role": "assistant", "content": "...prior irrevocable written notice. (standard_chartered_loan.pdf)"}
+]}</code>
+
+<h2>What to submit</h2>
+<ul>
+  <li>Your reviewed <span class="pill">train.jsonl</span> (with any additions grounded in the PDFs).</li>
+  <li>Your Colab notebook (the fine-tuning code you wrote).</li>
+  <li>Screenshots of <b>BEFORE vs AFTER</b> on at least 3 questions (one off-topic, one answerable, one not-in-docs).</li>
+  <li>The <b>live demo link</b> (or a short screen recording).</li>
+  <li>A short paragraph: <b>what is the difference between fine-tuning and RAG?</b> (in your own words).</li>
+</ul>
+
+<h2>Rules</h2>
+<ul class="rule">
+  <li>Free tools only — no paid services, no credit card.</li>
+  <li>Use the provided PDFs as your source. Real data only — nothing invented.</li>
+  <li>Training must run on Colab (free GPU), not your own machine.</li>
+</ul>
+
+<h2>How you will be graded (100 points)</h2>
+<table>
+  <tr><th>What is checked</th><th>Points</th></tr>
+  <tr><td>Dataset built from the real PDFs (grounded) + refusal &amp; "not stated" examples</td><td class="pts">25</td></tr>
+  <tr><td>QLoRA fine-tuning runs and finishes on free Colab</td><td class="pts">20</td></tr>
+  <tr><td>Clear BEFORE vs AFTER comparison</td><td class="pts">20</td></tr>
+  <tr><td>Tuned model shows the right behaviour (cites, refuses off-topic, "not stated")</td><td class="pts">15</td></tr>
+  <tr><td>Live deployed demo link</td><td class="pts">10</td></tr>
+  <tr><td>Can explain fine-tuning vs RAG</td><td class="pts">10</td></tr>
+  <tr><td><b>Total</b></td><td class="pts"><b>100</b></td></tr>
+</table>
+
+<div class="warn"><b>Hints (allowed):</b> Look up "QLoRA fine-tuning small model Colab", the libraries
+<span class="pill">transformers</span>, <span class="pill">peft</span>, <span class="pill">trl</span>, and a small
+instruct model (e.g., Qwen2.5-1.5B-Instruct). If Colab crashes, read only the FIRST red line: "out of memory" →
+lower batch size / sequence length; "unexpected keyword / cannot import" → a library version problem, restart the runtime.</div>
+
+</div></body></html>

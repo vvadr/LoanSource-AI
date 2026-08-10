@@ -1,0 +1,44 @@
+{
+  "sources": [
+    {
+      "id": "cibc",
+      "label": "CIBC Personal Loan (Canada)",
+      "file": "cibc_personal_loan.pdf",
+      "page_count": 15,
+      "sha256": "f5e27d24104268efc4e3961d7db8ab00f260e6d3ddfb680e6cd029fc9b27b0aa",
+      "languages": ["en"]
+    },
+    {
+      "id": "cimb",
+      "label": "CIMB Personal Loan (Singapore)",
+      "file": "cimb_personal_loan.pdf",
+      "page_count": 13,
+      "sha256": "afa320d56e33371924cd853dba34c977a03e6dcdf12d3207b03d649381a741bf",
+      "languages": ["en"]
+    },
+    {
+      "id": "nbu",
+      "label": "NBU Consumer Loan (Uzbekistan)",
+      "file": "nbu_uzbek_consumer_loan.pdf",
+      "page_count": 5,
+      "sha256": "b7c22a7f88a568e2e86c8e7d38594cdba5bf82f9542dc1ba82979b8f2d5f99a1",
+      "languages": ["uz"]
+    },
+    {
+      "id": "south_indian_bank",
+      "label": "South Indian Bank Loan Terms (India)",
+      "file": "south_indian_bank_loan.pdf",
+      "page_count": 7,
+      "sha256": "a625aa3f5233b7dc091d8c989c56f91df71e836bd392ebcac6b902a86951ef6f",
+      "languages": ["en"]
+    },
+    {
+      "id": "standard_chartered",
+      "label": "Standard Chartered Loan Terms",
+      "file": "standard_chartered_loan.pdf",
+      "page_count": 10,
+      "sha256": "707cddf8d211d1113393fddf2c081d45101e3e5627c509373106e04bc4cb3a93",
+      "languages": ["en"]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+FINE-TUNING PROJECT — START HERE
+================================
+1. Open HOW_IT_WORKS.html  -> understand what fine-tuning does (5 methods, before/after).
+2. Open TASK.html          -> your assignment + how you'll be graded.
+3. You are given train.jsonl and eval.jsonl (a starter dataset built from the real loan PDFs in data/).
+   - Run the validator before training: PYTHONPATH=src python validate_data.py
+   - Bonus: add your OWN manually verified examples from the PDFs.
+4. Open Google Colab (free, T4 GPU), run notebooks/train_qlora_colab.ipynb, and fine-tune a small model with QLoRA.
+5. Review the held-out evaluation output, then deploy the temporary Gradio demo link and submit.
+
+Needs: a free Google account. A weak laptop is fine — training runs in the cloud.

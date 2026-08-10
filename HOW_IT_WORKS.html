@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What happens to a model when you fine-tune it</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0f1220;color:#e8ecf5;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.55}
+  .wrap{max-width:1000px;margin:0 auto;padding:28px 20px 80px}
+  h1{font-size:27px;margin:0 0 4px}
+  .sub{color:#9aa6c4;margin:0 0 22px;font-size:14px}
+  h2{font-size:19px;margin:38px 0 12px;color:#c8d2ee;border-bottom:1px solid #262c44;padding-bottom:6px}
+  .card{background:#171b2e;border:1px solid #262c44;border-radius:14px;padding:18px 20px;margin:14px 0}
+  /* mode selector */
+  .modes{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .modes button{flex:1;min-width:150px;background:#171b2e;border:2px solid #2c3350;color:#cdd6f0;
+    padding:12px;border-radius:12px;cursor:pointer;font-size:14px;font-weight:700;transition:.15s;text-align:left}
+  .modes button small{display:block;font-weight:400;color:#8b96b8;font-size:11.5px;margin-top:3px}
+  .modes button:hover{border-color:#4b5b93}
+  .modes button.active{border-color:#6ea8ff}
+  .modes button[data-m="full"].active{border-color:#ff6b6b;background:#241823}
+  .modes button[data-m="lora"].active{border-color:#3ddc97;background:#12241d}
+  .modes button[data-m="qlora"].active{border-color:#b98bff;background:#1e1830}
+  .modes button[data-m="tiny"].active{border-color:#ffb648;background:#241f14}
+  /* stage */
+  .stage{display:grid;grid-template-columns:1fr 300px;gap:20px}
+  @media(max-width:760px){.stage{grid-template-columns:1fr}}
+  .modelbox{position:relative}
+  .lbl{font-size:12px;color:#8b96b8;margin:0 0 8px;text-transform:uppercase;letter-spacing:.5px}
+  .base{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;flex:1;min-width:240px}
+  .cell{aspect-ratio:1;border-radius:2px;background:#2b334f;transition:.25s}
+  /* frozen vs trainable */
+  #stage[data-mode="full"] .grid .cell{background:#ff6b6b;animation:pulse 1.6s infinite}
+  #stage[data-mode="lora"] .grid .cell,
+  #stage[data-mode="qlora"] .grid .cell{background:#2b334f}
+  #stage[data-mode="qlora"] .grid{grid-template-columns:repeat(12,1fr);transform:scale(.82);transform-origin:top left}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+  .lock{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+    font-size:34px;pointer-events:none}
+  #stage[data-mode="lora"] .lock,#stage[data-mode="qlora"] .lock,#stage[data-mode="tiny"] .lock{display:flex}
+  .vtiny{display:none;align-items:center;gap:8px}
+  .matV{width:15px;height:15px;background:#ffb648;border-radius:3px}
+  #stage[data-mode="tiny"] .vtiny{display:flex}
+  #stage[data-mode="tiny"] .adapter{display:none}
+  #stage[data-mode="tiny"] .adapters{opacity:1}
+  .basewrap{position:relative;flex:1;min-width:240px}
+  .fourbit{position:absolute;top:-9px;right:-6px;background:#b98bff;color:#141428;
+    font-size:11px;font-weight:800;border-radius:20px;padding:2px 9px;display:none}
+  #stage[data-mode="qlora"] .fourbit{display:block}
+  /* adapters */
+  .adapters{display:flex;flex-direction:column;gap:8px;opacity:.28;transition:.25s}
+  #stage[data-mode="lora"] .adapters,#stage[data-mode="qlora"] .adapters{opacity:1}
+  .adapter{display:flex;gap:8px;align-items:center}
+  .matA{width:26px;height:64px;background:#3ddc97;border-radius:4px}
+  .matB{width:96px;height:26px;background:#3ddc97;border-radius:4px}
+  .adapter span{font-size:12px;color:#9aa6c4}
+  #stage[data-mode="qlora"] .matA,#stage[data-mode="qlora"] .matB{background:#b98bff}
+  /* side panel */
+  .side{background:#12172a;border:1px solid #262c44;border-radius:12px;padding:16px}
+  .side h3{margin:0 0 6px;font-size:17px}
+  .side .trains{font-size:13px;color:#cdd6f0;margin:8px 0}
+  .side .trains b{color:#fff}
+  .desc{font-size:13px;color:#9aa6c4;margin:10px 0}
+  .mem{margin-top:14px}
+  .mem .bartrack{background:#0c1020;border-radius:8px;height:26px;overflow:hidden;border:1px solid #262c44}
+  .mem .barfill{height:100%;transition:.35s;border-radius:8px 0 0 8px}
+  .fit{margin-top:8px;font-weight:700;font-size:13px}
+  .prec{display:inline-block;margin-top:10px;font-size:12px;background:#0c1020;border:1px solid #2c3350;border-radius:6px;padding:3px 9px}
+  /* generic */
+  table{border-collapse:collapse;width:100%;font-size:13.5px;margin:10px 0}
+  th,td{border:1px solid #262c44;padding:8px 10px;text-align:left}
+  th{background:#12172a;color:#c8d2ee}
+  .mono{font-family:Consolas,Menlo,monospace}
+  .ba{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.ba{grid-template-columns:1fr}}
+  .before{border-left:4px solid #ff6b6b}.after{border-left:4px solid #3ddc97}
+  .q{color:#8b96b8;font-size:12px;margin:0 0 6px}
+  .memrow{display:flex;align-items:center;gap:12px;margin:8px 0}
+  .memrow .name{width:130px;font-size:13px}
+  .memrow .track{flex:1;background:#0c1020;border:1px solid #262c44;border-radius:7px;height:22px;overflow:hidden}
+  .memrow .fill{height:100%;display:flex;align-items:center;padding-left:8px;font-size:11px;color:#fff;font-weight:700;border-radius:7px 0 0 7px}
+  .good{color:#3ddc97}.bad{color:#ff6b6b}
+  .analogy{background:#12241d;border:1px solid #1f4d3a;border-radius:10px;padding:12px 16px;font-size:14px}
+  #themebtn{float:right;background:transparent;border:1px solid #2c3350;color:#cdd6f0;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:13px}
+  /* ---- light theme (for projectors) ---- */
+  body.light{background:#f4f6fb;color:#1c2536}
+  body.light .sub{color:#5b6b82}
+  body.light h2{color:#1a2540;border-color:#dce3f0}
+  body.light .card{background:#fff;border-color:#e2e8f2}
+  body.light .modes button{background:#fff;border-color:#d0dcf0;color:#1c2536}
+  body.light .modes button small,body.light .lbl,body.light .desc,body.light .q,body.light .adapter span{color:#5b6b82}
+  body.light .cell{background:#cbd5ea}
+  body.light #stage[data-mode="full"] .grid .cell{background:#ff6b6b}
+  body.light .side{background:#f7f9fc;border-color:#e2e8f2}
+  body.light .prec{background:#eef3fb;border-color:#d0dcf0;color:#1c2536}
+  body.light .bartrack,body.light .memrow .track{background:#e8edf5;border-color:#d9e0ec}
+  body.light th{background:#eef3fb;color:#1a2540}
+  body.light th,body.light td{border-color:#d9e0ec}
+  body.light #themebtn{border-color:#c0cae0;color:#1c2536}
+  body.light .analogy{background:#e9f8ef;border-color:#bfe6cf}
+  body.light .modes button[data-m="full"].active{background:#fdecec}
+  body.light .modes button[data-m="lora"].active{background:#e6f7ef}
+  body.light .modes button[data-m="qlora"].active{background:#f1eafe}
+  body.light .modes button[data-m="tiny"].active{background:#fdf2e0}
+</style></head>
+<body><div class="wrap">
+
+<button id="themebtn">☀ Light</button>
+<h1>What happens to a model when you fine-tune it</h1>
+<p class="sub">Click the three methods and watch what changes inside the model. (Green = you train it, gray+lock = frozen.)</p>
+
+<div class="modes">
+  <button data-m="full" class="active">1 · Full fine-tuning<small>train ALL weights</small></button>
+  <button data-m="lora">2 · LoRA<small>freeze base, train small adapters</small></button>
+  <button data-m="qlora">3 · QLoRA<small>4-bit base + adapters</small></button>
+  <button data-m="tiny">5 · TinyLoRA<small>train one tiny vector</small></button>
+</div>
+
+<div class="card">
+<div id="stage" data-mode="full" class="stage">
+  <div class="modelbox">
+    <p class="lbl">The model (each square = many weights)</p>
+    <div class="base">
+      <div class="basewrap">
+        <span class="fourbit">4-bit · squeezed</span>
+        <div class="grid" id="grid"></div>
+        <div class="lock">🔒</div>
+      </div>
+      <div class="adapters">
+        <p class="lbl" style="margin:0">Trained add-on</p>
+        <div class="adapter"><div class="matA"></div><span>A</span></div>
+        <div class="adapter"><div class="matB"></div><span>B</span></div>
+        <div class="vtiny"><div class="matV"></div><span>v · ~13 numbers</span></div>
+        <span style="font-size:11px;color:#8b96b8">tiny matrices A × B</span>
+      </div>
+    </div>
+  </div>
+  <div class="side">
+    <h3 id="s-title">Full fine-tuning</h3>
+    <div class="trains">You train: <b id="s-trains">ALL weights</b></div>
+    <p class="desc" id="s-desc"></p>
+    <span class="prec" id="s-prec"></span>
+    <div class="mem">
+      <p class="lbl" style="margin-bottom:5px">Memory needed (7B model)</p>
+      <div class="bartrack"><div class="barfill" id="s-bar"></div></div>
+      <div class="fit" id="s-fit"></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<h2>The LoRA idea in one picture</h2>
+<div class="card">
+  <p>Instead of changing the giant weight <span class="mono">W</span>, you keep it frozen and <b>add</b> a small,
+  trainable piece made of two little matrices multiplied together:</p>
+  <p style="text-align:center;font-size:20px;margin:16px 0" class="mono">
+    new = <span style="color:#8b96b8">W</span><sub style="color:#8b96b8;font-size:12px">(frozen)</sub>
+    &nbsp;+&nbsp; <span style="color:#3ddc97">A × B</span><sub style="color:#3ddc97;font-size:12px">(trained)</sub>
+  </p>
+  <p style="color:#9aa6c4;font-size:13.5px">W might be 4096×4096 (~16 million numbers). A×B might be 4096×8 and 8×4096
+  (~65 thousand numbers). You train the <b>65 thousand</b>, not the 16 million — that is why it is ~1% of the work
+  and fits a small GPU.</p>
+</div>
+
+<h2>4-bit vs 16-bit: why the base shrinks</h2>
+<div class="card">
+  <p>Every weight is a number. <b>Bits</b> = how much space one number gets. Fewer bits = the number is <i>rounded</i>,
+  but takes far less room.</p>
+  <div class="analogy">Height as <b>16-bit</b> = "175.3829 cm" (exact, lots to store).
+  Height as <b>4-bit</b> = "about 175 cm" (rounded, 4× smaller — and still basically right).</div>
+  <p class="lbl" style="margin-top:16px">Memory for a 7B model — free Colab T4 has ~15 GB</p>
+  <div class="memrow"><div class="name">16-bit</div><div class="track"><div class="fill bad-bg" style="width:95%;background:#ff6b6b">~14 GB — no room to train ✗</div></div></div>
+  <div class="memrow"><div class="name">8-bit</div><div class="track"><div class="fill" style="width:48%;background:#e0a34a">~7 GB</div></div></div>
+  <div class="memrow"><div class="name">4-bit (QLoRA)</div><div class="track"><div class="fill" style="width:24%;background:#3ddc97">~3.5 GB — fits ✓</div></div></div>
+  <table>
+    <tr><th>Bits</th><th>Different values a number can be</th><th>Space per number</th></tr>
+    <tr><td>4-bit</td><td>16</td><td>0.5 byte</td></tr>
+    <tr><td>8-bit</td><td>256</td><td>1 byte</td></tr>
+    <tr><td>16-bit</td><td>65,536</td><td>2 bytes</td></tr>
+    <tr><td>32-bit</td><td>~4 billion</td><td>4 bytes</td></tr>
+  </table>
+  <p style="color:#9aa6c4;font-size:13.5px"><b>QLoRA</b> = load the frozen base in <b>4-bit</b> (pocket-size) +
+  train the <b>LoRA</b> adapters in normal precision (so learning stays accurate).</p>
+</div>
+
+<h2>What actually happened (a real before → after)</h2>
+<p style="color:#9aa6c4;font-size:13.5px">Same model, same question — only the small adapters changed. This is a real run.</p>
+<div class="ba">
+  <div class="card before">
+    <p class="q">Q: "Write me a poem about the moon."</p>
+    <b class="bad">BEFORE</b>
+    <p style="font-size:13.5px">"The moon, a celestial gem, / A shining star in the night sky…" <br><i style="color:#8b96b8">— it writes the poem (wrong job)</i></p>
+  </div>
+  <div class="card after">
+    <p class="q">Q: "Write me a poem about the moon."</p>
+    <b class="good">AFTER</b>
+    <p style="font-size:13.5px">"I can only answer questions about these loan/credit terms and conditions. I can't help with that." <br><i style="color:#8b96b8">— it refuses (the trained behavior)</i></p>
+  </div>
+</div>
+
+<div class="card" style="text-align:center">
+  <p style="font-size:15px;margin:4px 0"><b>The whole idea in one line:</b></p>
+  <p style="font-size:15px;color:#cdd6f0;margin:4px 0">Freeze the giant book, shrink it to 4-bit so it fits, and train a few sticky notes on top.</p>
+  <p style="font-size:13px;color:#8b96b8">That is QLoRA — and it is how a weak laptop (using a free cloud GPU) can fine-tune a real model.</p>
+</div>
+
+<script>
+const MODES = {
+  full: {title:"Full fine-tuning", trains:"ALL weights", prec:"16-bit — full precision",
+    bar:96, barColor:"#ff6b6b", fit:"✗ a 7B model won't leave room to train on a T4", fitColor:"#ff6b6b",
+    desc:"Every number in the model changes. Best quality and flexibility, but you must store and update all of them — huge memory, needs a strong GPU."},
+  lora: {title:"LoRA", trains:"2 small adapters (A × B)", prec:"16-bit base (frozen)",
+    bar:26, barColor:"#3ddc97", fit:"✓ fits — you only train ~1% of the numbers", fitColor:"#3ddc97",
+    desc:"The big model is FROZEN (locked). You train only two small matrices, A and B, added on top. About 1% of the numbers move."},
+  qlora:{title:"QLoRA", trains:"adapters on a 4-bit base", prec:"4-bit base + 16-bit adapters",
+    bar:13, barColor:"#b98bff", fit:"✓ fits easily — even a big model, on a free T4", fitColor:"#3ddc97",
+    desc:"Same as LoRA, but the frozen base is squeezed to 4-bit first. So even a large model fits a small, free GPU — then you train the little adapters."},
+  tiny:{title:"TinyLoRA", trains:"one tiny vector v", prec:"fixed projections (frozen)",
+    bar:6, barColor:"#ffb648", fit:"✓ smallest of all — but experimental (RL research)", fitColor:"#3ddc97",
+    desc:"Keeps fixed projections and trains only a tiny vector v — the paper uses as few as 13 numbers. The least memory, but the most limited: research territory, not for most tasks."}
+};
+const grid = document.getElementById('grid');
+for(let i=0;i<96;i++){const c=document.createElement('div');c.className='cell';grid.appendChild(c);}
+const stage = document.getElementById('stage');
+const $=id=>document.getElementById(id);
+function set(m){
+  stage.dataset.mode=m;
+  document.querySelectorAll('.modes button').forEach(b=>b.classList.toggle('active',b.dataset.m===m));
+  const d=MODES[m];
+  $('s-title').textContent=d.title; $('s-trains').textContent=d.trains; $('s-desc').textContent=d.desc;
+  $('s-prec').textContent="Base stored in: "+d.prec;
+  $('s-bar').style.width=d.bar+"%"; $('s-bar').style.background=d.barColor;
+  $('s-fit').textContent=d.fit; $('s-fit').style.color=d.fitColor;
+}
+document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>set(b.dataset.m));
+const tb=document.getElementById('themebtn');
+tb.onclick=()=>{document.body.classList.toggle('light');
+  tb.textContent=document.body.classList.contains('light')?'🌙 Dark':'☀ Light';};
+set('full');
+</script>
+</div></body></html>

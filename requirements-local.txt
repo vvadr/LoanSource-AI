@@ -1,0 +1,3 @@
+# Minimal CPU-only dependencies for the retrieval-only localhost preview.
+gradio==5.44.1
+pypdf==6.1.1
